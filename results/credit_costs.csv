@@ -1,0 +1,7 @@
+rule,cost_per_1000,defaults_caught,good_refused,cost_per_1000_se,defaults_caught_se,good_refused_se
+"Log loss, refuse if p > 0.5",509.56,0.056527,0.0017898,6.4224,0.0068672,0.0002519
+"Log loss, refuse if p > 1/11",346.01,0.57954,0.12641,4.7901,0.0072377,0.0025506
+"Weighted log loss (defaults x 10), p > 0.5",347.95,0.56694,0.12127,5.0127,0.0070203,0.0023742
+"Custom asymmetric loss, p > 0.5",351.8,0.54524,0.11302,4.9589,0.0072811,0.0025571
+"Weighted loss recalibrated, p > 1/11",350.93,0.56128,0.12066,7.2916,0.031326,0.012909
+Refuse nobody,538.27,0,0,4.8733,0,0

@@ -1,0 +1,5 @@
+model,auc,average_precision,log_loss,auc_se,average_precision_se,log_loss_se
+Logistic regression,0.764,0.21006,0.1828,0.002754,0.0032466,0.0013109
+"XGBoost, median imputation",0.80796,0.28562,0.1702,0.0017658,0.0052943,0.0016016
+"XGBoost, overgrown (depth 10, 1000 trees, no penalty)",0.74168,0.21161,0.2954,0.0028464,0.0021624,0.0035686
+"XGBoost, missing values native",0.80831,0.28641,0.17019,0.0017414,0.0045097,0.0015518

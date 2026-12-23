@@ -1,0 +1,5 @@
+method,ndcg_at_5,ndcg_at_5_se
+Regression on the grade,0.79548,0.0011764
+Click model (grade >= 3),0.78236,0.002337
+LambdaRank,0.82107,0.0013181
+Random order,0.27767,0.004311

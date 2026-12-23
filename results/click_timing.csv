@@ -1,0 +1,16 @@
+method,rows,seconds,auc,seconds_se,auc_se
+"XGBoost, exact splits",10000,1.7027,0.70935,0.02986,0
+"XGBoost, histogram",10000,0.29274,0.70386,0.017304,0
+"LightGBM, leaf-wise",10000,0.42019,0.70729,0.016018,0
+"LightGBM, leaf-wise + GOSS",10000,0.37389,0.69963,0.043492,0
+"CatBoost, symmetric trees",10000,0.50085,0.7398,0.06759,0
+"XGBoost, exact splits",100000,14.979,0.75608,0.49567,0
+"XGBoost, histogram",100000,0.93638,0.75581,0.0030557,0
+"LightGBM, leaf-wise",100000,1.229,0.75467,0.04982,0
+"LightGBM, leaf-wise + GOSS",100000,1.3573,0.74562,0.054141,0
+"CatBoost, symmetric trees",100000,1.6163,0.76411,0.12605,0
+"XGBoost, exact splits",1000000,215.74,0.76564,,
+"XGBoost, histogram",1000000,7.4663,0.76634,0.40677,0
+"LightGBM, leaf-wise",1000000,8.5333,0.76725,1.01,0
+"LightGBM, leaf-wise + GOSS",1000000,9.7963,0.7656,0.18313,0
+"CatBoost, symmetric trees",1000000,15.723,0.76861,0.12654,0
