@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "boostlab"
+version = "0.1.0"
+description = "Learn gradient boosting: code from scratch, lessons and worked examples"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Lunganlung" }]
+license = { file = "LICENSE" }
+keywords = ["gradient boosting", "XGBoost", "LightGBM", "CatBoost", "machine learning", "tutorial"]
+dependencies = ["numpy>=1.26"]
+
+[project.optional-dependencies]
+examples = ["xgboost>=2.1", "lightgbm>=4.3", "catboost>=1.2", "scikit-learn>=1.4",
+            "pandas>=2.1", "matplotlib>=3.8"]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/build_notebook.py" = ["E501"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "NPY"]
+ignore = ["B905", "B023"]
