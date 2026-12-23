@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: If you use this course, please cite it as below.
+title: "Learn gradient boosting: lessons, code and worked examples"
+type: software
+authors:
+  - name: Lunganlung
+version: 0.1.0
+license: MIT
+date-released: 2026-12-23
+repository-code: https://github.com/lunganlungpg/gradient-boosting-

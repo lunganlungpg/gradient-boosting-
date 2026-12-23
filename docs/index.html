@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn gradient boosting</title>
+<style>
+:root{--bg:#fff;--panel:#f7f7f5;--ink:#191919;--muted:#5f5f5f;--line:#dcdcd8;--grid:#e7e7e7;--s1:#257de0;--s2:#e0601f;--grey:#9a9a9a;--ok:#007a2f;--no:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#222;--ink:#efefef;--muted:#a8a8a8;--line:#3b3b3b;--grid:#303030;--s1:#4b9cf2;--s2:#f07a3c;--grey:#7d7d7d;--ok:#53c556;--no:#ff8a80}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Georgia,"Times New Roman",serif}
+main{max-width:960px;margin:0 auto;padding:32px 16px 64px}h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}h2{font-size:1.35rem;margin:2.2em 0 .3em;padding-top:.6em;border-top:1px solid var(--line)}h3{font:600 13px system-ui,sans-serif;margin:.8em 0 .2em}
+p{max-width:46em;margin:.5em 0 1em}a{color:var(--s1)}nav{font:14px system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6px 18px;margin:1em 0}
+.demo{font:14px/1.45 system-ui,sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px}
+.c{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-bottom:10px}
+label{display:flex;flex-direction:column;gap:2px;color:var(--muted);flex:1 1 140px;max-width:240px}
+output{color:var(--ink);font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--s1)}
+button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 12px;min-height:40px;cursor:pointer}button:hover{border-color:var(--s1)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+svg{display:block;width:100%;height:auto}svg text{font:12px system-ui,sans-serif;fill:var(--muted)}
+.stats{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:8px}.stats b{display:block;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}.stats span{color:var(--muted);font-size:13px}
+.note{color:var(--muted);font-size:13px;margin:.6em 0 0;max-width:none}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:12px 0}fieldset:first-of-type{border-top:0}legend{font-weight:600;padding:12px 0 6px;float:left;width:100%}
+.opt{clear:both;display:block;width:100%;text-align:left;margin:6px 0}.opt.r{border-color:var(--ok);box-shadow:inset 4px 0 var(--ok)}.opt.w{border-color:var(--no);box-shadow:inset 4px 0 var(--no)}.why{margin:.4em 0 0;max-width:none}
+</style>
+</head>
+<body><main>
+<h1>Learn gradient boosting</h1>
+<p>Gradient boosting adds many small decision trees, one after another. Each new tree is trained on what the trees before it still get wrong. These three experiments show how that works; a short quiz follows.</p>
+<nav><a href="#step">Boosting, tree by tree</a><a href="#split">How a tree splits</a><a href="#cost">Unequal costs</a><a href="#quiz">Quiz</a><a href="https://github.com/lunganlungpg/gradient-boosting-#lessons">Lessons and code</a></nav>
+
+<section id="step"><h2>1. Boosting, tree by tree</h2>
+<p>Press &ldquo;Add a tree&rdquo; and watch both pictures. The lower one shows the errors that remain, with the next tree fitted to them. A fraction of that tree, the learning rate, is added to the model.</p>
+<div class="demo"><div class="c">
+<label>Trees <output id="b-m-o"></output><input id="b-m" type="range" min="0" max="200" value="0"></label>
+<label>Learning rate <output id="b-e-o"></output><input id="b-e" type="range" min="0.05" max="1" step="0.05" value="0.3"></label>
+<label>Tree depth <output id="b-d-o"></output><input id="b-d" type="range" min="1" max="6" value="2"></label>
+<label>Noise <output id="b-s-o"></output><input id="b-s" type="range" min="0" max="0.8" step="0.05" value="0.3"></label>
+<button id="b-add">Add a tree</button><button id="b-play">Play</button><button id="b-new">New data</button></div>
+<h3>Data and model</h3><div id="b1"></div><h3>Remaining errors and the next tree</h3><div id="b2"></div>
+<h3>Error against the number of trees: training data (grey) and new data (blue)</h3><div id="b3"></div>
+<div class="stats"><div><b id="b-tr"></b><span>training RMSE</span></div><div><b id="b-te"></b><span>RMSE on new data</span></div><div><b id="b-be"></b><span>best number of trees</span></div></div>
+<p class="note">Try depth 6 with a learning rate of 1: the training error falls at once, but the error on new data soon rises. That is overfitting.</p></div></section>
+
+<section id="split"><h2>2. How a tree chooses a split</h2>
+<p>A tree tries every threshold and keeps the one with the largest gain. Drag the slider to look for it yourself, then let the computer show the best one.</p>
+<div class="demo"><div class="c">
+<label>Threshold <output id="s-t-o"></output><input id="s-t" type="range" min="0.2" max="9.8" step="0.05" value="2"></label>
+<label>L2 penalty &lambda; <output id="s-l-o"></output><input id="s-l" type="range" min="0" max="30" step="1" value="1"></label>
+<button id="s-b">Show the best split</button></div>
+<div id="s1"></div><h3>Gain at every threshold</h3><div id="s2"></div>
+<div class="stats"><div><b id="s-g"></b><span>gain here</span></div><div><b id="s-m"></b><span>best gain</span></div><div><b id="s-v"></b><span>left and right leaf values</span></div></div>
+<p class="note">A larger &lambda; pulls the leaf values towards the overall mean, most strongly in leaves with few points.</p></div></section>
+
+<section id="cost"><h2>3. When one mistake costs more than the other</h2>
+<p>A bank refuses applicants whose predicted probability of default is above a cut-off. Set what a missed default costs compared with refusing a good customer, then find the cheapest cut-off.</p>
+<div class="demo"><div class="c">
+<label>A missed default costs <output id="c-r-o"></output><input id="c-r" type="range" min="1" max="40" value="10"></label>
+<label>Cut-off <output id="c-t-o"></output><input id="c-t" type="range" min="1" max="60" value="50"></label>
+<button id="c-b">Use 1 / (1 + cost)</button></div><div id="c1"></div>
+<div class="stats"><div><b id="c-c"></b><span>cost per 1000 applicants</span></div><div><b id="c-d"></b><span>defaults caught</span></div><div><b id="c-g"></b><span>good customers refused</span></div></div>
+<p class="note">Predictions of the XGBoost model of Example 1 for 30&nbsp;000 simulated applicants. When probabilities are accurate, the theoretical cut-off 1 / (1 + cost) is close to the cheapest one, so no special loss function is needed.</p></div></section>
+
+<section id="quiz"><h2>4. Check yourself</h2><div class="demo" id="q"></div></section>
+</main>
+<script id="data" type="application/json">/*DATA*/{"n":30000,"P":1600,"tp":[1586,1460,1341,1245,1174,1107,1056,1008,968,930,881,849,812,771,742,695,663,632,597,566,547,508,484,446,421,402,385,362,344,328,305,294,274,268,254,241,230,220,210,204,192,179,170,160,150,143,136,130,120,112,105,102,96,92,89,80,72,66,60,57],"fp":[26421,17340,12265,9173,7418,6094,5130,4459,3876,3439,3030,2709,2409,2145,1918,1736,1567,1408,1258,1119,991,910,811,736,670,607,559,515,475,430,393,354,329,299,269,251,222,206,186,172,150,140,126,115,103,99,90,82,75,69,61,57,52,45,42,39,36,30,28,24]}/*END*/</script>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),NS="http://www.w3.org/2000/svg",L=34,R=10,T=8,B=24;let W=900;
+function size(){W=Math.max(300,Math.round(document.querySelector(".demo").clientWidth-28))}size();
+function el(t,a={},x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!==undefined)e.textContent=x;return e}
+let seed=5;function rnd(){seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+const gauss=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*Math.PI*rnd()),seq=(a,b,n)=>Array.from({length:n},(_,j)=>a+(b-a)*j/(n-1)),mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+function plot(id,label,H,x0,x1,y0,y1,xt,yt){const s=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":label});$(id).replaceChildren(s);const X=v=>L+(v-x0)/(x1-x0)*(W-L-R),Y=v=>H-B-(Math.max(y0,Math.min(y1,v))-y0)/(y1-y0)*(H-T-B);
+ for(const v of yt)s.append(el("line",{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:"var(--grid)"}),el("text",{x:L-6,y:Y(v)+4,"text-anchor":"end"},v));for(const v of xt)s.append(el("text",{x:X(v),y:H-7,"text-anchor":"middle"},v));
+ return{s,X,Y,H,line(x,y,a){s.append(el("path",{d:x.map((v,j)=>(j?"L":"M")+X(v).toFixed(1)+" "+Y(y[j]).toFixed(1)).join(""),fill:"none","stroke-width":2.5,"stroke-linejoin":"round",...a}))},dots(x,y,a){x.forEach((v,j)=>s.append(el("circle",{cx:X(v).toFixed(1),cy:Y(y[j]).toFixed(1),r:3.2,...a})))},v(x,a){s.append(el("line",{x1:X(x),x2:X(x),y1:T,y2:H-B,"stroke-width":1.5,...a}))}}}
+/* tree on one x: sorted data, squared error */
+function best(x,g,a,b,lam){let G=0;for(let i=a;i<b;i++)G+=g[i];const n=b-a,base=G*G/(n+lam);let s=0,o=null;for(let i=a;i<b-1;i++){s+=g[i];if(x[i]===x[i+1])continue;const l=i-a+1,q=.5*(s*s/(l+lam)+(G-s)**2/(n-l+lam)-base);if(q>1e-12&&(!o||q>o.g))o={g:q,i:i+1,t:(x[i]+x[i+1])/2}}return{G,n,o}}
+function grow(x,g,a,b,d,lam){const{G,n,o}=best(x,g,a,b,lam),v=-G/(n+lam);return d&&o?{t:o.t,l:grow(x,g,a,o.i,d-1,lam),r:grow(x,g,o.i,b,d-1,lam)}:{v}}
+const at=(t,x)=>{while(t.l)t=x<t.t?t.l:t.r;return t.v};
+const f=x=>Math.sin(1.3*x)+.6*(x>6.5?1:0);
+/* 1 */
+const M={g:seq(0,10,400)};let timer=0;
+function data(){M.x=Array.from({length:90},()=>10*rnd()).sort((a,b)=>a-b);M.e=M.x.map(gauss);M.xt=Array.from({length:400},()=>10*rnd());M.et=M.xt.map(gauss)}
+function train(){const e=+$("b-e").value,d=+$("b-d").value,s=+$("b-s").value;M.y=M.x.map((x,i)=>f(x)+s*M.e[i]);M.yt=M.xt.map((x,i)=>f(x)+s*M.et[i]);const m0=mean(M.y);let F=M.x.map(()=>m0),Ft=M.xt.map(()=>m0);M.trees=[];M.m0=m0;const rm=(y,p)=>Math.sqrt(mean(y.map((v,i)=>(v-p[i])**2)));M.a=[rm(M.y,F)];M.b=[rm(M.yt,Ft)];
+ for(let m=0;m<201;m++){const t=grow(M.x,F.map((v,i)=>v-M.y[i]),0,90,d,0);M.trees.push(t);if(m===200)break;F=F.map((v,i)=>v+e*at(t,M.x[i]));Ft=Ft.map((v,i)=>v+e*at(t,M.xt[i]));M.a.push(rm(M.y,F));M.b.push(rm(M.yt,Ft))}}
+function draw(){const m=+$("b-m").value,e=+$("b-e").value;$("b-m-o").textContent=m;$("b-e-o").textContent=e.toFixed(2);$("b-d-o").textContent=$("b-d").value;$("b-s-o").textContent=(+$("b-s").value).toFixed(2);
+ const F=x=>{let s=M.m0;for(let k=0;k<m;k++)s+=e*at(M.trees[k],x);return s},H=W<500?210:240;let p=plot("b1","Data, true curve and model",H,0,10,-2.2,2.6,[0,2,4,6,8,10],[-2,-1,0,1,2]);p.line(M.g,M.g.map(f),{stroke:"var(--grey)","stroke-width":1.8,"stroke-dasharray":"6 5"});p.dots(M.x,M.y,{fill:"var(--ink)",opacity:.7});p.line(M.g,M.g.map(F),{stroke:"var(--s1)"});
+ p=plot("b2","Residuals and the next tree",H-50,0,10,-2.2,2.2,[0,2,4,6,8,10],[-2,-1,0,1,2]);p.dots(M.x,M.x.map((x,i)=>M.y[i]-F(x)),{fill:"var(--s2)"});p.line(M.g,M.g.map(x=>at(M.trees[m],x)),{stroke:"var(--ink)","stroke-width":2});
+ const top=Math.ceil(10*Math.max(M.a[0],...M.b))/10,k=seq(0,200,201);p=plot("b3","Error curves",H-50,0,200,0,top,[0,50,100,150,200],[0,.4,.8,1.2].filter(v=>v<=top));p.line(k,M.a,{stroke:"var(--grey)"});p.line(k,M.b,{stroke:"var(--s1)"});p.v(m,{stroke:"var(--s2)"});
+ $("b-tr").textContent=M.a[m].toFixed(3);$("b-te").textContent=M.b[m].toFixed(3);$("b-be").textContent=M.b.indexOf(Math.min(...M.b))}
+function stop(){clearInterval(timer);timer=0;$("b-play").textContent="Play"}
+$("b-m").oninput=()=>{stop();draw()};for(const i of["b-e","b-d","b-s"])$(i).oninput=()=>{train();draw()};$("b-add").onclick=()=>{stop();$("b-m").value=+$("b-m").value+1;draw()};$("b-new").onclick=()=>{data();train();draw()};
+$("b-play").onclick=()=>{if(timer)return stop();if(+$("b-m").value>=200)$("b-m").value=0;$("b-play").textContent="Pause";timer=setInterval(()=>{const m=+$("b-m").value;$("b-m").value=m+(m<20?1:4);draw();if(+$("b-m").value>=200)stop()},220)};data();train();draw();
+/* 2 */
+const S={};{const x=Array.from({length:70},()=>10*rnd()).sort((a,b)=>a-b);S.x=x;S.y=x.map(v=>f(v)+.28*gauss())}
+function sGain(t,l){const m=mean(S.y);let a=0,n=0,G=0;S.x.forEach((x,i)=>{const g=m-S.y[i];G+=g;if(x<t){a+=g;n++}});const N=S.x.length;if(!n||n===N)return{g:0,n};return{g:.5*(a*a/(n+l)+(G-a)**2/(N-n+l)-G*G/(N+l)),n,l:m-a/(n+l),r:m-(G-a)/(N-n+l)}}
+function sDraw(){const t=+$("s-t").value,l=+$("s-l").value,o=sGain(t,l),c=seq(.1,9.9,393),g=c.map(v=>sGain(v,l).g),mx=Math.max(...g),top=Math.ceil(Math.max(...c.map(v=>sGain(v,0).g)));$("s-t-o").textContent=t.toFixed(2);$("s-l-o").textContent=l;
+ let p=plot("s1","Data and the two leaves",220,0,10,-1.8,2.2,[0,2,4,6,8,10],[-1,0,1,2]);p.dots(S.x,S.y,{fill:"var(--ink)",opacity:.7});if(o.l!==undefined){p.line([0,t],[o.l,o.l],{stroke:"var(--s1)","stroke-width":4});p.line([t,10],[o.r,o.r],{stroke:"var(--s1)","stroke-width":4})}p.v(t,{stroke:"var(--s2)"});
+ p=plot("s2","Gain by threshold",160,0,10,0,top,[0,2,4,6,8,10],[0,top/2,top]);p.line(c,g,{stroke:"var(--s1)"});p.v(t,{stroke:"var(--s2)"});p.dots([t],[o.g],{fill:"var(--s2)",r:6});$("s-g").textContent=o.g.toFixed(2);$("s-m").textContent=mx.toFixed(2);$("s-v").textContent=o.l===undefined?"–":`${o.l.toFixed(2)}, ${o.r.toFixed(2)}`;S.b=c[g.indexOf(mx)]}
+$("s-t").oninput=$("s-l").oninput=sDraw;$("s-b").onclick=()=>{$("s-t").value=S.b;sDraw()};sDraw();
+/* 3 */
+const D=JSON.parse($("data").textContent.replace("/*DATA*/","").replace("/*END*/",""));
+function cDraw(){const r=+$("c-r").value,t=+$("c-t").value,cost=i=>1000*(r*(D.P-D.tp[i])+D.fp[i])/D.n,k=seq(1,60,60),c=k.map(v=>cost(v-1)),top=Math.max(...c.slice(2),1000*r*D.P/D.n)*1.08;$("c-r-o").textContent=`${r} × a refused good customer`;$("c-t-o").textContent=(t/100).toFixed(2);const step=10**Math.floor(Math.log10(top/2)),u=[1,2,5].map(v=>v*step).find(v=>top/v<=5)||10*step;
+ const p=plot("c1","Cost by cut-off",240,0,.6,0,top,[0,.1,.2,.3,.4,.5,.6],seq(0,Math.floor(top/u)*u,Math.floor(top/u)+1).map(Math.round));p.line(k.map(v=>v/100),c,{stroke:"var(--s1)"});p.v(1/(1+r),{stroke:"var(--grey)","stroke-dasharray":"5 4"});const X=p.X(1/(1+r));p.s.append(el("text",{x:X+(X>W-130?-6:6),y:T+12,"text-anchor":X>W-130?"end":"start"},"1 / (1 + cost)"));p.dots([t/100],[c[t-1]],{fill:"var(--s2)",r:7});
+ $("c-c").textContent=c[t-1].toFixed(0);$("c-d").textContent=(100*D.tp[t-1]/D.P).toFixed(0)+" %";$("c-g").textContent=(100*D.fp[t-1]/(D.n-D.P)).toFixed(1)+" %"}
+$("c-r").oninput=$("c-t").oninput=cDraw;$("c-b").onclick=()=>{$("c-t").value=Math.max(1,Math.round(100/(1+ +$("c-r").value)));cDraw()};cDraw();
+/* 4 */
+const Q=[["What is the third tree in a boosted model trained on?",["A fresh random sample of the original targets","The errors left by the first two trees","The predictions of the second tree only"],1,"With squared error, each tree is fitted to the residuals of the model so far. With other losses it is fitted to the negative gradient, which plays the same role."],
+["You halve the learning rate. What do you usually have to change as well?",["Use more trees","Use deeper trees","Use fewer variables"],0,"Each tree now contributes half as much, so about twice as many are needed. Early stopping finds the number."],
+["Your plots come from 60 fields and you want to predict yield in new fields. How should you validate?",["Random 5-fold cross-validation over plots","Keep whole fields together in the folds","Use the training error"],1,"With random folds the model has already seen every field. In Example 2 the random estimate was 0.42 t/ha, but the error on new fields was 0.65 t/ha."],
+["Your model was trained with nitrogen rates up to 210 kg/ha. What does it predict at 400?",["It continues the trend","About the same as at 210","It refuses to predict"],1,"Trees are constant beyond the last split. They cannot extrapolate."],
+["You replace each city by its mean churn rate, computed on the training rows. What is the danger?",["The model becomes slower","The target leaks into the inputs","Cities are lost"],1,"In rare cities the mean is nearly the row's own answer. Use out-of-fold or ordered statistics instead."],
+["A feature has the highest importance. What follows?",["Changing it will change the outcome","The model uses it a lot","It is the only useful feature"],1,"Importance describes the model, not cause and effect. A correlated variable can take the credit."]];
+Q.forEach(([q,o,a,why],n)=>{const s=document.createElement("fieldset"),l=document.createElement("legend"),w=document.createElement("p");l.textContent=`${n+1}. ${q}`;w.className="why";w.setAttribute("aria-live","polite");s.append(l);o.forEach((t,j)=>{const b=document.createElement("button");b.className="opt";b.textContent=t;b.onclick=()=>{s.querySelectorAll(".opt").forEach((e,i)=>e.className="opt"+(i===a?" r":i===j?" w":""));w.textContent=(j===a?"Correct. ":"Not quite. ")+why};s.append(b)});s.append(w);$("q").append(s)});
+let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{const w=W;size();if(w!==W){draw();sDraw();cDraw()}},120)});
+</script></body></html>
