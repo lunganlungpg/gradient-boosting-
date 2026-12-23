@@ -219,10 +219,10 @@ def credit():
     fig, axes = plt.subplots(1, 3, figsize=(12.5, 3.5), width_ratios=[1, 1, 1.05])
     ax = axes[0]
     ax.plot(a["cut"], a["cost"], color=BLUE)
-    for c, n, dx in ((1 / 11, "1/11", 10), (0.5, "1/2", -28)):
+    for c, n, dx in ((1 / 11, "1/11", -8), (0.5, "1/2", -28)):
         v = np.interp(c, a["cut"], a["cost"])
         ax.plot(c, v, "o", color=ORANGE, ms=8)
-        ax.annotate(f"p > {n}", (c, v), (dx, 8 if c < 0.3 else -14),
+        ax.annotate(f"p > {n}", (c, v), (dx, 26 if c < 0.3 else -14),
                     textcoords="offset points")
     ax.set(title="Cost depends on the cut-off", xlabel="refuse if p is above",
            ylabel="cost per 1000 applicants")
