@@ -27,7 +27,7 @@ $`\eta`$ is the learning rate. For squared error $`L = \tfrac12 (y - F)^2`$, the
 | costly positives | $`w_y \{\log(1 + e^F) - yF\}`$ | $`w_y (p - y)`$ | $`w_y\, p(1-p)`$ |
 | quantile $`q`$ | $`\max\{q(y-F),\ (q-1)(y-F)\}`$ | $`-q`$ if $`y > F`$, else $`1-q`$ | set to 1 |
 
-Here $`p = 1/(1+e^{-F})`$ and $`h`$ is the second derivative. To use a new loss, only $`g`$ and $`h`$ have to be written: see [`losses.py`](../../src/boostlab/losses.py).
+Here $`p = 1/(1+e^{-F})`$ and $`h`$ is the second derivative. To use a new loss, only $`g`$ and $`h`$ have to be written (and a leaf value where $`h`$ is zero): see [`losses.py`](../../src/boostlab/losses.py).
 
 ## The best leaf value
 
@@ -74,6 +74,8 @@ repeat M times
 ## Predicting intervals
 
 With the quantile loss, two models give the lower and upper end of a prediction interval.
+
+Its gradient is $`-q`$ or $`1-q`$ whether an error is 1 or 1000, so it shows where to split but not how far to step. With $`-G/(H+\lambda)`$ as leaf value, a model for yields in kg/ha would move by less than one kilogram per tree. The leaves therefore take the $`q`$-quantile of their residuals. XGBoost, LightGBM and scikit-learn do the same.
 
 ![A 10 to 90 percent band that widens where the data scatter more](../../figures/prediction_interval.svg)
 

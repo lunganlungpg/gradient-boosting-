@@ -91,16 +91,27 @@ class Tree:
         x = X[:, node.feature]
         return np.where(np.isnan(x), node.missing_left, x < node.threshold)
 
-    def predict(self, X):
-        out = np.empty(len(X))
+    def leaves(self, X):
+        """Every leaf with the row numbers that end up in it."""
         stack = [(self.root, np.arange(len(X)))]
         while stack:
             node, i = stack.pop()
             if node.left is None:
-                out[i] = node.value
+                yield node, i
                 continue
             left = self._goes_left(node, X[i])
             stack += [(node.left, i[left]), (node.right, i[~left])]
+
+    def set_leaves(self, X, residuals, value):
+        """Give every leaf the number value(residuals of its rows)."""
+        for node, i in self.leaves(X):
+            if len(i):
+                node.value = value(residuals[i])
+
+    def predict(self, X):
+        out = np.empty(len(X))
+        for node, i in self.leaves(X):
+            out[i] = node.value
         return out
 
     def nodes(self):
