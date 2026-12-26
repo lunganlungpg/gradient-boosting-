@@ -41,6 +41,8 @@ class GradientBoosting:
             if self.subsample < 1:
                 rows = rng.choice(len(y), int(self.subsample * len(y)), replace=False)
             tree = Tree(**self.tree_args).fit(X[rows], g[rows], h[rows])
+            if hasattr(self.loss, "leaf_value"):
+                tree.set_leaves(X[rows], (y - F)[rows], self.loss.leaf_value)
             self.trees_.append(tree)
             F += self.learning_rate * tree.predict(X)
             self.train_loss_.append(self.loss.value(y, F))

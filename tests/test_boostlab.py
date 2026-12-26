@@ -98,6 +98,18 @@ def test_quantile_loss_covers_the_requested_share():
     assert np.mean(y <= m.predict(X)) == pytest.approx(0.9, abs=0.03)
 
 
+def test_quantile_loss_works_at_any_scale():
+    """Yields in kg/ha: the model must follow them as well as the same yields in t/ha."""
+    rng = np.random.default_rng(5)
+    X = rng.uniform(0, 1, (600, 1))
+    y = 4 + 2 * X[:, 0] + 0.3 * rng.standard_normal(600)
+    fits = [GradientBoosting(60, 0.1, 2, Quantile(0.9), min_child_weight=30).fit(X, s * y)
+            for s in (1, 1000)]
+    assert np.allclose(fits[0].predict(X) * 1000, fits[1].predict(X))
+    assert np.mean(1000 * y <= fits[1].predict(X)) == pytest.approx(0.9, abs=0.02)
+    assert np.corrcoef(X[:, 0], fits[1].predict(X))[0, 1] > 0.95
+
+
 def test_trees_cannot_extrapolate(data):
     X, y = data
     m = GradientBoosting(30).fit(X, y)

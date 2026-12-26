@@ -1,4 +1,8 @@
-"""Loss functions. Each gives a starting score, the gradient g and the second derivative h."""
+"""Loss functions. Each gives a starting score, the gradient g and the second derivative h.
+
+A loss may also have `leaf_value(residuals)`. The leaves then take this value instead of
+the Newton step -G / (H + lam).
+"""
 
 import numpy as np
 
@@ -57,7 +61,12 @@ class AsymmetricLogistic(Logistic):
 
 
 class Quantile:
-    """Pinball loss for the quantile `q`. Its second derivative is zero, so h = 1 is used."""
+    """Pinball loss for the quantile `q`.
+
+    Its second derivative is zero, so h = 1 is used to find the splits. The gradient
+    is -q or 1 - q whatever the size of the error, so it cannot say how far to step:
+    a leaf takes the q-quantile of its residuals instead.
+    """
 
     def __init__(self, q=0.9):
         self.q = q
@@ -71,3 +80,6 @@ class Quantile:
 
     def derivatives(self, y, F):
         return np.where(y > F, -self.q, 1 - self.q), np.ones_like(F)
+
+    def leaf_value(self, residuals):
+        return float(np.quantile(residuals, self.q))
