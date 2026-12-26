@@ -26,12 +26,14 @@ class GradientBoosting:
 
     def fit(self, X, y, valid=None):
         X, y = np.asarray(X, dtype=float), np.asarray(y, dtype=float)
+        self._check(y)
         rng = np.random.default_rng(self.seed)
         self.start_ = self.loss.start(y)
         self.trees_, self.train_loss_, self.valid_loss_ = [], [], []
         F = np.full(len(y), self.start_)
         if valid is not None:
             Xv, yv = np.asarray(valid[0], dtype=float), np.asarray(valid[1], dtype=float)
+            self._check(yv)
             Fv = np.full(len(yv), self.start_)
         for m in range(self.n_trees):
             g, h = self.loss.derivatives(y, F)
@@ -51,9 +53,16 @@ class GradientBoosting:
                 self.valid_loss_.append(self.loss.value(yv, Fv))
                 best = int(np.argmin(self.valid_loss_))
                 if self.early_stopping and m - best >= self.early_stopping:
-                    self.trees_ = self.trees_[: best + 1]
                     break
+        if self.early_stopping and valid is not None and self.trees_:
+            self.trees_ = self.trees_[: int(np.argmin(self.valid_loss_)) + 1]
         return self
+
+    def _check(self, y):
+        if not np.isfinite(y).all():
+            raise ValueError("y has missing or infinite values; leave these rows out")
+        if hasattr(self.loss, "check"):
+            self.loss.check(y)
 
     def staged_predict(self, X):
         """Scores after 0, 1, 2, ... trees."""
@@ -67,7 +76,8 @@ class GradientBoosting:
     def predict(self, X):
         """Score F(x). For the logistic losses apply `losses.sigmoid`."""
         X = np.asarray(X, dtype=float)
-        return self.start_ + self.learning_rate * sum(t.predict(X) for t in self.trees_)
+        steps = sum((t.predict(X) for t in self.trees_), np.zeros(len(X)))
+        return self.start_ + self.learning_rate * steps
 
     def importance(self, n_features):
         """Total gain per feature, scaled to sum to one."""

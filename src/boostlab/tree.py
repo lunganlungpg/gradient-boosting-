@@ -34,7 +34,10 @@ def soft(G, alpha):
 
 
 class Tree:
-    """Depth-wise tree with exact split search; missing values (NaN) pick the better side."""
+    """Depth-wise tree with exact split search; missing values (NaN) pick the better side.
+
+    Where the training data had no missing value, they follow the larger group.
+    """
 
     def __init__(self, max_depth=3, lam=1.0, alpha=0.0, gamma=0.0, min_child_weight=1.0):
         self.max_depth, self.lam, self.alpha = max_depth, lam, alpha
@@ -52,7 +55,7 @@ class Tree:
             known = ~np.isnan(x)
             order = np.argsort(x[known], kind="stable")
             xs = x[known][order]
-            cut = np.flatnonzero(np.diff(xs) > 0)  # split between different values only
+            cut = np.flatnonzero(xs[1:] > xs[:-1])  # split between different values only
             if len(cut) == 0:
                 continue
             GL = np.cumsum(g[known][order])[cut]
@@ -65,8 +68,11 @@ class Tree:
                 gain = np.where(small, -np.inf, gain)
                 k = int(np.argmax(gain))
                 if gain[k] > 1e-12 and (best is None or gain[k] > best[0] + 1e-12):
-                    c = cut[k]
-                    best = (float(gain[k]), j, float((xs[c] + xs[c + 1]) / 2), missing_left)
+                    low, high = xs[cut[k]], xs[cut[k] + 1]
+                    middle = low / 2 + high / 2
+                    if not low < middle <= high:  # -inf, or no number lies between the two
+                        middle = high
+                    best = (float(gain[k]), j, float(middle), missing_left)
         return best
 
     def fit(self, X, g, h):
@@ -82,6 +88,8 @@ class Tree:
         left = self._goes_left(node, X)
         node.left = self._grow(X[left], g[left], h[left], depth + 1)
         node.right = self._grow(X[~left], g[~left], h[~left], depth + 1)
+        if not np.isnan(X[:, node.feature]).any():  # nothing learned: follow the majority
+            node.missing_left = node.left.n >= node.right.n
         if node.left.left is None and node.right.left is None and node.gain < self.gamma:
             node.left = node.right = None  # prune
         return node

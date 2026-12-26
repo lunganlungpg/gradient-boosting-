@@ -90,6 +90,41 @@ def test_early_stopping_keeps_the_best_round(data):
     assert len(m.trees_) == int(np.argmin(m.valid_loss_)) + 1 < 500
 
 
+def test_early_stopping_keeps_the_best_round_when_all_trees_are_used(data):
+    X, y = data
+    m = GradientBoosting(12, 0.8, 6, early_stopping=50).fit(X[:60], y[:60], (X[200:], y[200:]))
+    best = int(np.argmin(m.valid_loss_)) + 1
+    assert best < 12
+    assert len(m.trees_) == best
+
+
+def test_missing_values_not_seen_in_training_follow_the_larger_group():
+    x = np.r_[np.zeros(10), np.ones(190)][:, None]
+    m = GradientBoosting(50, 0.3, 1).fit(x, 10 * x[:, 0])
+    assert m.predict(np.array([[np.nan]]))[0] == pytest.approx(10, abs=0.2)
+
+
+def test_infinite_and_neighbouring_values_can_be_split():
+    x = np.r_[np.full(100, -np.inf), np.linspace(1, 2, 100)][:, None]  # log(0) and others
+    y = np.r_[np.full(100, 5.0), np.zeros(100)]
+    assert np.allclose(GradientBoosting(100, 0.3, 1).fit(x, y).predict(x), y, atol=0.1)
+    for low in (1.0, np.nextafter(1.0, 2)):  # no number lies between the two
+        x = np.repeat([low, np.nextafter(low, 2)], 50)[:, None]
+        p = GradientBoosting(100, 0.3, 1).fit(x, np.repeat([0.0, 1], 50)).predict(x)
+        assert np.allclose(p, np.repeat([0.0, 1], 50), atol=0.02)
+
+
+def test_wrong_targets_are_refused(data):
+    X, _ = data
+    y = np.where(X[:, 0] > np.median(X[:, 0]), 1.0, -1.0)
+    with pytest.raises(ValueError, match="0 or 1"):
+        GradientBoosting(5, loss=Logistic()).fit(X, y)
+    y[3] = np.nan
+    with pytest.raises(ValueError, match="missing"):
+        GradientBoosting(5).fit(X, y)
+    assert GradientBoosting(0).fit(X, np.ones(len(X))).predict(X[:7]).shape == (7,)
+
+
 def test_quantile_loss_covers_the_requested_share():
     rng = np.random.default_rng(3)
     X = rng.uniform(0, 1, (2000, 1))
