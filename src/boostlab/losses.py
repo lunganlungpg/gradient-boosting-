@@ -27,6 +27,10 @@ class SquaredError:
 class Logistic:
     """Log loss for y in {0, 1}; F is the log-odds."""
 
+    def check(self, y):
+        if not np.isin(y, (0, 1)).all():
+            raise ValueError("the logistic loss needs y = 0 or 1; recode the classes first")
+
     def start(self, y):
         p = np.clip(np.mean(y), 1e-6, 1 - 1e-6)
         return float(np.log(p / (1 - p)))
